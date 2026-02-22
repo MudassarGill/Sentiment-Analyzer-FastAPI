@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentiment Analyzer</title>
+
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+/* ------------------ General Styles ------------------ */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Roboto', sans-serif;
+}
+
+body {
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+/* ------------------ Container ------------------ */
+.container {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 20px;
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+    padding: 40px;
+    max-width: 600px;
+    width: 100%;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    color: #fff;
+    text-align: center;
+}
+
+/* ------------------ Heading ------------------ */
+.container h1 {
+    margin-bottom: 20px;
+    font-size: 2rem;
+    color: #00c6ff;
+}
+
+/* ------------------ Textarea ------------------ */
+textarea {
+    width: 100%;
+    padding: 15px;
+    border-radius: 15px;
+    border: none;
+    outline: none;
+    resize: none;
+    font-size: 1rem;
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    margin-bottom: 20px;
+}
+
+/* ------------------ Button ------------------ */
+button {
+    background: linear-gradient(90deg, #00c6ff, #0072ff);
+    border: none;
+    padding: 15px 30px;
+    border-radius: 15px;
+    font-size: 1rem;
+    color: #fff;
+    cursor: pointer;
+    transition: 0.3s;
+    position: relative;
+    overflow: hidden;
+}
+
+button:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 15px #00c6ff;
+}
+
+/* Loader */
+button.loading::after {
+    content: "";
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border: 3px solid #fff;
+    border-top-color: transparent;
+    border-radius: 50%;
+    top: 50%;
+    left: 50%;
+    margin: -10px 0 0 -10px;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg);}
+    100% { transform: rotate(360deg);}
+}
+
+/* ------------------ Results ------------------ */
+.result {
+    margin-top: 20px;
+    text-align: left;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 20px;
+    border-radius: 15px;
+    backdrop-filter: blur(10px);
+}
+
+.result h3 {
+    color: #00ffae;
+    margin-bottom: 10px;
+}
+
+.result p {
+    margin-bottom: 5px;
+    font-size: 1rem;
+    color: #fff;
+}
+
+.result ul {
+    margin-top: 5px;
+    list-style-type: none;
+    padding-left: 0;
+}
+
+.result li {
+    color: #fff;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+    <h1>Sentiment Analyzer</h1>
+    <textarea id="textInput" rows="5" placeholder="Type your text here..."></textarea>
+    <button id="analyzeBtn">Analyze Sentiment</button>
+
+    <div class="result" id="result" style="display:none;">
+        <h3>Prediction:</h3>
+        <p><strong>Category:</strong> <span id="category"></span></p>
+        <p><strong>Confidence:</strong> <span id="confidence"></span></p>
+        <p><strong>Class Probabilities:</strong></p>
+        <ul id="probabilities"></ul>
+    </div>
+</div>
+
+<script>
+const API_URL = "http://127.0.0.1:8000/predict"; // Change if your API host/port differs
+
+const btn = document.getElementById("analyzeBtn");
+const resultDiv = document.getElementById("result");
+const categorySpan = document.getElementById("category");
+const confidenceSpan = document.getElementById("confidence");
+const probabilitiesUl = document.getElementById("probabilities");
+const textInput = document.getElementById("textInput");
+
+btn.addEventListener("click", async () => {
+    const text = textInput.value.trim();
+    if (!text) {
+        alert("Please enter text!");
+        return;
+    }
+
+    // Show loader
+    btn.classList.add("loading");
+    btn.disabled = true;
+    resultDiv.style.display = "none";
+
+    try {
+        const response = await fetch(API_URL, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ text })
+        });
+
+        if (!response.ok) {
+            throw new Error(`API Error: ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        categorySpan.textContent = data.predicted_category;
+        confidenceSpan.textContent = (data.confidence * 100).toFixed(2) + "%";
+
+        // Clear previous probabilities
+        probabilitiesUl.innerHTML = "";
+        for (const [cls, prob] of Object.entries(data.class_probabilities)) {
+            const li = document.createElement("li");
+            li.textContent = `${cls}: ${(prob*100).toFixed(2)}%`;
+            probabilitiesUl.appendChild(li);
+        }
+
+        resultDiv.style.display = "block";
+    } catch (err) {
+        alert("Error: " + err.message);
+    } finally {
+        btn.classList.remove("loading");
+        btn.disabled = false;
+    }
+});
+</script>
+
+</body>
+</html>
